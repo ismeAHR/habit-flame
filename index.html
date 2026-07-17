@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Habit Flame</title>
+
+<meta name="theme-color" content="#0a0c0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Habit Flame">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icon-167.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="manifest" href="manifest.json">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    color-scheme: dark;
+    --bg-0: #07090c;
+    --bg-1: #0f1216;
+    --glass-fill: rgba(255,255,255,0.06);
+    --glass-fill-strong: rgba(255,255,255,0.10);
+    --glass-border: rgba(255,255,255,0.14);
+    --flame-1: #ffb54a;
+    --flame-2: #f2793f;
+    --flame-3: #e14b3a;
+    --text: #f5f2ec;
+    --text-dim: #9a9ea6;
+    --text-faint: #5c6067;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{ margin:0; padding:0; height:100%; overscroll-behavior:none; }
+
+  body{
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text);
+    background: var(--bg-0);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg-orb{ position:fixed; border-radius:50%; filter: blur(70px); opacity:0.55; pointer-events:none; z-index:0; }
+  .orb-1{ width:340px; height:340px; top:-120px; left:-80px;
+    background: radial-gradient(circle, rgba(242,121,63,0.55), transparent 70%);
+    animation: float1 14s ease-in-out infinite; }
+  .orb-2{ width:300px; height:300px; bottom:-100px; right:-100px;
+    background: radial-gradient(circle, rgba(225,75,58,0.4), transparent 70%);
+    animation: float2 17s ease-in-out infinite; }
+  .orb-3{ width:220px; height:220px; top:40%; right:-60px;
+    background: radial-gradient(circle, rgba(255,181,74,0.28), transparent 70%);
+    animation: float3 20s ease-in-out infinite; }
+
+  @keyframes float1{ 0%,100%{ transform: translate(0,0) scale(1);} 50%{ transform: translate(40px,60px) scale(1.15);} }
+  @keyframes float2{ 0%,100%{ transform: translate(0,0) scale(1);} 50%{ transform: translate(-30px,-40px) scale(1.1);} }
+  @keyframes float3{ 0%,100%{ transform: translate(0,0) scale(1);} 50%{ transform: translate(-20px,30px) scale(0.9);} }
+
+  .app{
+    position: relative; z-index: 1; max-width: 480px; margin: 0 auto;
+    padding: calc(18px + var(--safe-t)) 16px calc(28px + var(--safe-b));
+    min-height: 100vh;
+  }
+
+  .glass{
+    background: var(--glass-fill);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 26px;
+    position: relative;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset, 0 8px 30px rgba(0,0,0,0.35);
+  }
+  .glass::before{
+    content:""; position:absolute; inset:0; border-radius: inherit;
+    background: linear-gradient(160deg, rgba(255,255,255,0.14), transparent 40%);
+    pointer-events:none;
+  }
+
+  .header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; padding:0 4px; }
+  .header h1{ font-family:'Fraunces', serif; font-size: 22px; font-weight: 700; letter-spacing: 0.1px; }
+  .header .sub{ font-size: 12.5px; color: var(--text-dim); margin-top: 2px; font-weight: 500;}
+
+  .icon-btn{
+    width: 42px; height: 42px; display:flex; align-items:center; justify-content:center;
+    border-radius: 16px; font-size: 21px; color: var(--flame-1); cursor: pointer; user-select: none;
+    transition: transform 0.15s cubic-bezier(.34,1.56,.64,1), background 0.2s;
+  }
+  .icon-btn:active{ transform: scale(0.88); background: var(--glass-fill-strong); }
+
+  .add-form{ display:none; gap:10px; margin-bottom:16px; padding:14px; }
+  .add-form.open{ display:flex; animation: slideDown 0.28s cubic-bezier(.2,.9,.3,1); }
+  @keyframes slideDown{ from{ opacity:0; transform: translateY(-8px);} to{opacity:1; transform: translateY(0);} }
+  .add-form input{
+    flex:1; background: rgba(0,0,0,0.25); border: 1px solid var(--glass-border);
+    border-radius: 14px; padding: 12px 14px; color: var(--text); font-size: 15px;
+    font-family: inherit; outline: none;
+  }
+  .add-form input::placeholder{ color: var(--text-faint); }
+  .add-form button{
+    background: linear-gradient(135deg, var(--flame-1), var(--flame-2));
+    border:none; color:#20110a; font-weight:800; font-size:14px;
+    border-radius:14px; padding: 0 18px; cursor:pointer;
+  }
+  .add-form button:active{ transform: scale(0.95); }
+
+  .chip-row{ display:flex; gap:8px; overflow-x:auto; padding: 2px 2px 6px; margin-bottom: 16px; scrollbar-width:none; }
+  .chip-row::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex-shrink:0; padding: 9px 16px; border-radius:999px; font-size:13.5px;
+    font-weight:600; color: var(--text-dim); cursor:pointer; white-space:nowrap;
+    display:flex; align-items:center; gap:7px;
+    background: var(--glass-fill); border:1px solid var(--glass-border);
+    transition: all 0.2s ease;
+  }
+  .chip.active{ color: var(--flame-1); background: rgba(255,150,60,0.14); border-color: rgba(255,150,60,0.4); }
+  .chip-dot{ width:6px; height:6px; border-radius:50%; background: var(--text-faint); }
+  .chip.active .chip-dot{ background: var(--flame-1); box-shadow: 0 0 8px var(--flame-1); }
+
+  .empty{ text-align:center; padding: 70px 24px; color: var(--text-dim); }
+  .empty .e-icon{ font-size:44px; margin-bottom:14px; opacity:0.7; }
+  .empty p{ font-size:14.5px; line-height:1.7; }
+
+  .card{ padding: 22px 20px 20px; margin-bottom: 14px; }
+  .card-top{ display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:2px; }
+  .habit-name{ font-family:'Fraunces', serif; font-size:19px; font-weight:700; max-width:72%; line-height:1.3; }
+  .del-btn{
+    color: var(--text-faint); font-size:12.5px; background: var(--glass-fill);
+    border:1px solid var(--glass-border); border-radius:10px; padding:6px 10px; cursor:pointer;
+    font-family:inherit;
+  }
+  .del-btn:active{ transform: scale(0.93); }
+
+  .flame-zone{ display:flex; align-items:center; gap:16px; margin: 16px 0 8px; }
+  .flame-wrap{ width:64px; height:78px; flex-shrink:0; filter: drop-shadow(0 4px 14px rgba(242,121,63,0.35)); }
+  .flame-svg{ width:100%; height:100%; }
+  @keyframes flicker{
+    0%,100%{ transform: scaleY(1) scaleX(1) rotate(0deg); }
+    25%{ transform: scaleY(1.05) scaleX(0.96) rotate(-1.2deg); }
+    50%{ transform: scaleY(0.96) scaleX(1.04) rotate(1deg); }
+    75%{ transform: scaleY(1.03) scaleX(0.98) rotate(-0.6deg); }
+  }
+  .flame-alive .flame-core{ animation: flicker 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+
+  .day-count{ display:flex; align-items:baseline; gap:10px; }
+  .day-count .num{
+    font-family: 'Fraunces', serif; font-weight:700; font-size:52px; line-height:1;
+    background: linear-gradient(135deg, #fff, var(--flame-1));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .day-count .lbl{ font-size:13px; color:var(--text-dim); font-weight:600; }
+
+  .clock-row{ display:flex; gap:16px; margin: 8px 0 18px; padding: 14px 2px 0; border-top: 1px solid var(--glass-border); }
+  .clock-unit{ display:flex; align-items:baseline; gap:5px; }
+  .clock-unit .val{ font-family: 'Space Mono', monospace; font-size:20px; font-weight:700; color:var(--text); min-width:34px; }
+  .clock-unit .u{ font-size:11px; color:var(--text-faint); font-weight:600; }
+
+  .stats-row{ display:flex; gap:10px; margin-bottom:16px; }
+  .stat-box{
+    flex:1; padding: 13px 14px; border-radius:18px;
+    background: rgba(0,0,0,0.2); border:1px solid var(--glass-border);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .stat-label{ font-size:11.5px; color:var(--text-dim); margin-bottom:5px; display:block; font-weight:600;}
+  .stat-value{ font-size:15px; font-weight:800; }
+  .ring{ width:36px; height:36px; flex-shrink:0; }
+
+  .mark-btn{
+    width:100%; padding:16px; border-radius:18px; border:none;
+    font-family:inherit; font-weight:800; font-size:14.5px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    transition: transform 0.14s cubic-bezier(.34,1.56,.64,1);
+  }
+  .mark-btn:active{ transform: scale(0.97); }
+  .mark-btn.todo{ background: linear-gradient(135deg, var(--flame-1), var(--flame-2)); color:#20110a; }
+  .mark-btn.done{ background: rgba(255,150,60,0.12); border:1px solid rgba(255,150,60,0.35); color: var(--flame-1); }
+
+  .best-line{ text-align:center; font-size:12px; color:var(--text-faint); margin-top:12px; font-weight:500;}
+  .best-line b{ color: var(--text-dim); }
+
+  .toast{
+    position:fixed; bottom: calc(24px + var(--safe-b)); left:50%;
+    transform: translateX(-50%) translateY(20px);
+    padding: 13px 20px; border-radius:16px; font-size:13px; font-weight:600;
+    opacity:0; pointer-events:none; transition: all 0.35s cubic-bezier(.2,.9,.3,1);
+    max-width:88vw; text-align:center; z-index:10;
+  }
+  .toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+
+  ::selection{ background: rgba(255,150,60,0.3); }
+</style>
+</head>
+<body>
+
+<div class="bg-orb orb-1"></div>
+<div class="bg-orb orb-2"></div>
+<div class="bg-orb orb-3"></div>
+
+<div class="app">
+  <div class="header">
+    <div>
+      <h1>Habit Flame</h1>
+      <div class="sub">Keep the flame burning, every day</div>
+    </div>
+    <div class="icon-btn glass" id="addToggleBtn">+</div>
+  </div>
+
+  <div class="add-form glass" id="addForm">
+    <input type="text" id="habitInput" placeholder="Name your new habit..." maxlength="40">
+    <button id="saveHabitBtn">Add</button>
+  </div>
+
+  <div class="chip-row" id="chipRow"></div>
+
+  <div id="mainArea"></div>
+</div>
+
+<div class="toast glass" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'habit_flame_data_en_v1';
+let habits = [];
+let activeId = null;
+let tickInterval = null;
+
+const DAY_MS = 24*60*60*1000;
+
+function todayStr(d = new Date()){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function yesterdayStr(){
+  const d = new Date(); d.setDate(d.getDate()-1); return todayStr(d);
+}
+function dateStrToLocalMidnight(str){
+  const [y,m,d] = str.split('-').map(Number);
+  return new Date(y, m-1, d).getTime();
+}
+
+function rankFor(days){
+  if (days >= 60) return { name: 'Eternal Flame', color: '#ffb54a' };
+  if (days >= 30) return { name: 'Steadfast', color: '#f2954b' };
+  if (days >= 14) return { name: 'Unshaken', color: '#f2793f' };
+  if (days >= 7)  return { name: 'Blazing', color: '#e8623a' };
+  if (days >= 3)  return { name: 'Burning Bright', color: '#d9603f' };
+  return { name: 'New Spark', color: '#a06848' };
+}
+
+function loadHabits(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    habits = raw ? JSON.parse(raw) : [];
+  }catch(e){ habits = []; }
+}
+function saveHabits(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(habits)); }
+  catch(e){ console.error('save failed', e); }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 2800);
+}
+
+function reconcileHabit(h){
+  const today = todayStr();
+  const yst = yesterdayStr();
+  if (h.lastMarkedDate === today) return h;
+
+  const streakStartDateStr = todayStr(new Date(h.streakStartAt));
+  const streakRanBeforeYesterday = dateStrToLocalMidnight(streakStartDateStr) < dateStrToLocalMidnight(yst);
+
+  if (streakRanBeforeYesterday && h.lastMarkedDate !== yst) {
+    const daysLived = Math.floor((Date.now() - h.streakStartAt) / DAY_MS);
+    h.bestStreak = Math.max(h.bestStreak || 0, daysLived);
+    h.streakStartAt = Date.now();
+    h.lastMarkedDate = null;
+    h._justReset = true;
+  }
+  return h;
+}
+
+function currentStreakDaysCompleted(h){
+  const elapsedMs = Date.now() - h.streakStartAt;
+  return Math.max(0, Math.floor(elapsedMs / DAY_MS));
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+}
+
+function renderChips(){
+  const row = document.getElementById('chipRow');
+  row.innerHTML = '';
+  habits.forEach(h=>{
+    const chip = document.createElement('div');
+    chip.className = 'chip glass' + (h.id === activeId ? ' active' : '');
+    chip.innerHTML = `<span class="chip-dot"></span><span>${escapeHtml(h.name)}</span>`;
+    chip.onclick = () => { activeId = h.id; renderAll(); };
+    row.appendChild(chip);
+  });
+}
+
+function flameSvg(strength){
+  const scale = 0.55 + strength*0.45;
+  const opacity = 0.5 + strength*0.5;
+  return `
+  <svg class="flame-svg" viewBox="0 0 64 78">
+    <g class="flame-core" transform="translate(32,70) scale(${scale}) translate(-32,-70)">
+      <path d="M32 8 C20 22, 12 34, 12 48 C12 62, 21 72, 32 72 C43 72, 52 62, 52 48 C52 34, 44 22, 32 8Z"
+        fill="url(#g1)" opacity="${opacity}"/>
+      <path d="M32 28 C26 38, 22 46, 22 54 C22 63, 26 68, 32 68 C38 68, 42 63, 42 54 C42 46, 38 38, 32 28Z"
+        fill="url(#g2)"/>
+    </g>
+    <defs>
+      <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#e85d3a"/><stop offset="100%" stop-color="#ffb54a"/>
+      </linearGradient>
+      <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fff3c4"/><stop offset="100%" stop-color="#ffb54a"/>
+      </linearGradient>
+    </defs>
+  </svg>`;
+}
+
+function ringSvg(pct, color){
+  const r = 14, c = 2*Math.PI*r;
+  const off = c * (1 - Math.min(1,pct));
+  return `<svg class="ring" viewBox="0 0 36 36">
+    <circle cx="18" cy="18" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3"/>
+    <circle cx="18" cy="18" r="${r}" fill="none" stroke="${color}" stroke-width="3"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round"
+      transform="rotate(-90 18 18)"/>
+  </svg>`;
+}
+
+function renderMain(){
+  const area = document.getElementById('mainArea');
+  if (habits.length === 0){
+    area.innerHTML = `
+      <div class="empty glass">
+        <div class="e-icon">🔥</div>
+        <p>No habits yet.<br>Tap the + button above to start your first one.</p>
+      </div>`;
+    if (tickInterval) clearInterval(tickInterval);
+    return;
+  }
+  if (!activeId || !habits.find(h=>h.id===activeId)) activeId = habits[0].id;
+
+  const h = habits.find(x=>x.id===activeId);
+  const today = todayStr();
+  const doneToday = h.lastMarkedDate === today;
+  const rank = rankFor(currentStreakDaysCompleted(h));
+  const goal = h.goalDays || 30;
+  const days = currentStreakDaysCompleted(h);
+  const goalPct = days / goal;
+  const rankPct = Math.min(1, days / 30);
+  const flameStrength = Math.min(1, days / 21);
+
+  area.innerHTML = `
+    <div class="card glass">
+      <div class="card-top">
+        <div class="habit-name">${escapeHtml(h.name)}</div>
+        <button class="del-btn" id="delBtn">Delete</button>
+      </div>
+      <div class="flame-zone">
+        <div class="flame-wrap ${flameStrength > 0.05 ? 'flame-alive' : ''}">${flameSvg(flameStrength)}</div>
+        <div class="day-count">
+          <div class="num" id="dayNum">${days}</div>
+          <div class="lbl">Day${days === 1 ? '' : 's'}</div>
+        </div>
+      </div>
+      <div class="clock-row" id="clockRow"></div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div><span class="stat-label">Goal</span><span class="stat-value">${goal} days</span></div>
+          ${ringSvg(goalPct, '#ffb54a')}
+        </div>
+        <div class="stat-box">
+          <div><span class="stat-label">Rank</span><span class="stat-value">${rank.name}</span></div>
+          ${ringSvg(rankPct, rank.color)}
+        </div>
+      </div>
+      <button class="mark-btn ${doneToday ? 'done' : 'todo'}" id="markBtn">
+        ${doneToday ? '✓ Done for today' : 'Mark today done'}
+      </button>
+      <div class="best-line">Best streak: <b>${h.bestStreak || 0} day${(h.bestStreak||0) === 1 ? '' : 's'}</b></div>
+    </div>
+  `;
+
+  document.getElementById('delBtn').onclick = () => deleteHabit(h.id);
+  document.getElementById('markBtn').onclick = () => markDone(h.id);
+
+  updateClock();
+  if (tickInterval) clearInterval(tickInterval);
+  tickInterval = setInterval(updateClock, 1000);
+}
+
+function updateClock(){
+  const h = habits.find(x=>x.id===activeId);
+  if (!h) return;
+  const row = document.getElementById('clockRow');
+  if (!row) return;
+  const elapsed = Date.now() - h.streakStartAt;
+  const totalSec = Math.floor(elapsed/1000);
+  const hrs = Math.floor((totalSec % 86400)/3600);
+  const mins = Math.floor((totalSec % 3600)/60);
+  const secs = totalSec % 60;
+  row.innerHTML = `
+    <div class="clock-unit"><span class="val">${String(hrs).padStart(2,'0')}</span><span class="u">Hour</span></div>
+    <div class="clock-unit"><span class="val">${String(mins).padStart(2,'0')}</span><span class="u">Min</span></div>
+    <div class="clock-unit"><span class="val">${String(secs).padStart(2,'0')}</span><span class="u">Sec</span></div>
+  `;
+  const dayNumEl = document.getElementById('dayNum');
+  if (dayNumEl) dayNumEl.textContent = currentStreakDaysCompleted(h);
+}
+
+function markDone(id){
+  const h = habits.find(x=>x.id===id);
+  if (!h) return;
+  const today = todayStr();
+  if (h.lastMarkedDate === today) return;
+  h.lastMarkedDate = today;
+  saveHabits();
+  renderAll();
+}
+
+function deleteHabit(id){
+  habits = habits.filter(h=>h.id!==id);
+  if (activeId === id) activeId = habits.length ? habits[0].id : null;
+  saveHabits();
+  renderAll();
+}
+
+function renderAll(){ renderChips(); renderMain(); }
+
+document.getElementById('addToggleBtn').onclick = () => {
+  const form = document.getElementById('addForm');
+  form.classList.toggle('open');
+  if (form.classList.contains('open')) document.getElementById('habitInput').focus();
+};
+document.getElementById('saveHabitBtn').onclick = addHabit;
+document.getElementById('habitInput').addEventListener('keydown', (e)=>{ if (e.key === 'Enter') addHabit(); });
+
+function addHabit(){
+  const input = document.getElementById('habitInput');
+  const name = input.value.trim();
+  if (!name) return;
+  const h = {
+    id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+    name, streakStartAt: Date.now(), lastMarkedDate: null,
+    bestStreak: 0, goalDays: 30, createdAt: Date.now()
+  };
+  habits.push(h);
+  activeId = h.id;
+  input.value = '';
+  document.getElementById('addForm').classList.remove('open');
+  saveHabits();
+  renderAll();
+}
+
+function init(){
+  loadHabits();
+  let anyReset = false;
+  habits = habits.map(h=>{
+    const updated = reconcileHabit(h);
+    if (updated._justReset){ anyReset = true; delete updated._justReset; }
+    return updated;
+  });
+  if (anyReset){
+    saveHabits();
+    showToast('A streak was broken — starting fresh 🔥');
+  }
+  if (habits.length) activeId = habits[0].id;
+  renderAll();
+}
+
+init();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
